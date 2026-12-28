@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>我們的求婚幻燈機 · 35mm 幻燈片相簿</title>
+  <meta name="description" content="收藏求婚夜晚珍貴回憶的 3D 35mm 幻燈片投影機，可自由挑選幻燈片、轉盤放映、近看細節與印出相紙貼上牆面。">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=LXGW+WenKai+TC:wght@400;700&display=swap">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+    }
+  }
+  </script>
+  <link rel="modulepreload" href="./scene.js">
+  <link rel="modulepreload" href="./art.js">
+  <link rel="modulepreload" href="./light.js">
+  <link rel="modulepreload" href="./photos.js">
+  <link rel="modulepreload" href="./room.js">
+  <link rel="modulepreload" href="./cameras.js">
+  <link rel="modulepreload" href="./sound.js">
+  <link rel="modulepreload" href="./finish.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.min.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.core.min.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/environments/RoomEnvironment.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/geometries/RoundedBoxGeometry.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/postprocessing/EffectComposer.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/postprocessing/UnrealBloomPass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/postprocessing/OutputPass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/postprocessing/ShaderPass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/postprocessing/GTAOPass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/postprocessing/Pass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/postprocessing/MaskPass.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/utils/BufferGeometryUtils.js">
+  <link rel="preload" as="image" crossorigin="anonymous" href="photos/thumb/24.jpg">
+  <link rel="preload" as="image" crossorigin="anonymous" href="photos/thumb/38.jpg">
+  <link rel="preload" as="image" crossorigin="anonymous" href="photos/thumb/39.jpg">
+  <style>
+    :root { --ink:#ece4d6; --dim:#d3cbbd; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; height:100%; background:#0b0a09; color:var(--ink); overflow:hidden;
+      font:500 16px/1.45 "LXGW WenKai TC", "PingFang TC", "Noto Sans TC", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    canvas { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; opacity:0; transition:opacity 1s ease-in-out; }
+    .ready canvas { opacity:1; }
+    footer { transition:opacity 1s ease-in-out; }
+    body:not(.ready) footer { opacity:0; visibility:hidden; }
+
+    /* Loading carousel ring */
+    #load { --s:28px; --in:15.5px; --t:1px; position:fixed; inset:0; z-index:5; display:grid; place-items:center; perspective:280px; pointer-events:none; transition:opacity 1s ease-in-out,visibility 1s; }
+    #load .count { position:absolute; left:50%; top:calc(50% + 86px); width:60px; height:20px; margin-left:-30px; overflow:hidden; color:#f3ede2; font:500 14px/20px "Helvetica Neue", Helvetica, Arial, sans-serif; text-align:center; font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+    @media (min-width:560px) { #load .count { font-size:16px; } }
+    #load .count span { display:grid; grid-template-columns:repeat(10,60px); grid-auto-rows:20px; width:600px; will-change:transform; }
+    #load .count u { text-decoration:none; }
+    #load.wait .tilt, #load.wait .count { visibility:hidden; }
+    .ready #load, .failed #load { opacity:0; visibility:hidden; }
+    #load div, #load i, #load b, #load svg { position:absolute; transform-style:preserve-3d; }
+    #load .tilt { transform:translateY(calc(var(--s) * .1)) rotateX(56deg); }
+    #load .ring { animation:turn 5s linear infinite; will-change:transform; }
+    @keyframes turn { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+    #load i { left:0; top:calc(var(--s) * -.5); width:var(--s); height:var(--s); transform-origin:0 50%; transform:rotateX(-90deg) rotateY(var(--a)) translateX(var(--in)); }
+    #load svg { inset:0; width:100%; height:100%; overflow:visible; fill:#f3ede2; stroke:#0b0a09; stroke-width:.8; }
+    #load .film { fill:#4a3f34; stroke:none; }
+    #load b { background:#b9b1a4; }
+    #load .top { left:5%; top:calc(var(--t) * -.5); width:90%; height:var(--t); transform:rotateX(90deg); }
+    #load .side { top:5%; right:calc(var(--t) * -.5); width:var(--t); height:90%; transform:rotateY(90deg); }
+    #load .side.near { right:auto; left:calc(var(--t) * -.5); }
+    @media (prefers-reduced-motion:reduce) { #load .ring { animation:none; } }
+
+    h1 { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); }
+
+    /* Control bar */
+    footer { position:fixed; inset:auto 0 0; padding:0 22px max(24px,env(safe-area-inset-bottom)); pointer-events:none; }
+    .panel { display:flex; align-items:center; width:max-content; margin-left:-6px; padding:4px; border-radius:28px; background:rgba(27,21,16,.2); transition:background .6s; pointer-events:auto; }
+    .lit .panel { background:rgba(236,228,214,.07); }
+    #main { display:contents; }
+    #bar, #more { display:flex; align-items:center; }
+    .panel, #bar, #more { gap:4px; }
+    .btn { position:relative; display:grid; place-items:center; width:48px; height:48px; padding:0; color:var(--ink); background:none; border:0; border-radius:50%; touch-action:manipulation; transition:background .15s,opacity .2s; }
+
+    /* Custom self-hosted hand cursors, dynamically dimmed with room brightness by scene.js */
+    :root {
+      --default:url(cursors/default.png) 6 5, default;
+      --point:url(cursors/point.png) 11 3, pointer;
+      --click:url(cursors/click.png) 11 4, pointer;
+      --hover:url(cursors/hover.png) 16 16, grab;
+      --grab:url(cursors/grab.png) 16 16, grabbing;
+    }
+    @supports (cursor:image-set(url(a.png) 1x, url(b.png) 2x) 1 1, auto) {
+      :root {
+        --default:image-set(url(cursors/default.png) 1x, url(cursors/default@2x.png) 2x) 6 5, default;
+        --point:image-set(url(cursors/point.png) 1x, url(cursors/point@2x.png) 2x) 11 3, pointer;
+        --click:image-set(url(cursors/click.png) 1x, url(cursors/click@2x.png) 2x) 11 4, pointer;
+        --hover:image-set(url(cursors/hover.png) 1x, url(cursors/hover@2x.png) 2x) 16 16, grab;
+        --grab:image-set(url(cursors/grab.png) 1x, url(cursors/grab@2x.png) 2x) 16 16, grabbing;
+      }
+    }
+    html, .btn:disabled, [inert] .btn { cursor:var(--default); }
+    .btn:not(:disabled), canvas[data-hand=point] { cursor:var(--point); }
+    .btn:not(:disabled):active, canvas[data-hand=click] { cursor:var(--click); }
+    canvas[data-hand=hover], #look.in:not(:disabled), #look:not(.in):not(:disabled):active { cursor:var(--hover); }
+    canvas[data-hand=grab], #look:not(.in):not(:disabled), #look.in:not(:disabled):active { cursor:var(--grab); }
+
+    .btn[hidden] { display:none; }
+    #print { animation:pop .5s cubic-bezier(.2,.9,.3,1.2) both; }
+    @keyframes pop { from { opacity:0; transform:scale(.5); } }
+    .btn:active { background:rgba(236,228,214,.24); }
+    .btn:focus-visible { outline:2px solid #f08a3c; outline-offset:-2px; }
+    .btn:disabled > svg, [inert] .btn > svg { opacity:.38; }
+    .btn svg { width:28px; height:28px; overflow:visible; filter:drop-shadow(0 1px 2.5px rgba(20,12,6,.6)); fill:none; stroke:currentColor; stroke-width:1.5px; stroke-linecap:round; stroke-linejoin:round; }
+    .btn path { vector-effect:non-scaling-stroke; }
+    #sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on, #look.in .out, #look:not(.in) .back { display:none; }
+    #power[aria-pressed=true] { color:#ffb066; }
+
+    /* Caption & status prompts */
+    #title, #label { position:fixed; z-index:1; right:max(30px,env(safe-area-inset-right)); bottom:max(24px,env(safe-area-inset-bottom)); margin:0; font-size:20px; font-weight:500; line-height:56px; letter-spacing:.04em; white-space:nowrap; pointer-events:none; opacity:.94; text-shadow:0 1px 6px rgba(20,12,6,.7); }
+    #title, #label { transition:opacity .5s cubic-bezier(.37,0,.63,1),color .9s; }
+    #title { transition-duration:.35s,.9s; }
+    #title.out, #label.out, .said #title, body:not(.lit) #title { opacity:0; transition:opacity .4s cubic-bezier(.37,0,.63,1),color .9s; }
+    #title.away { opacity:0; transition:opacity .22s cubic-bezier(.37,0,.63,1); }
+
+    /* Mobile swipe prompt */
+    #swipe { position:fixed; z-index:2; left:50%; top:calc(var(--view,100vh) * .5); display:flex; align-items:center; margin:0; padding:0 40px; height:52px; font-size:17px; font-weight:500; letter-spacing:.04em; white-space:nowrap; color:var(--ink); text-shadow:0 0 2px rgba(20,12,6,.9),0 1px 4px rgba(20,12,6,.85),0 0 14px rgba(20,12,6,.8); pointer-events:none; opacity:0; visibility:hidden; transform:translate(-50%,-50%) scale(.96); transition:opacity .4s cubic-bezier(.37,0,.63,1),transform .4s cubic-bezier(.37,0,.63,1),visibility 0s .4s; }
+    #swipe.on { opacity:1; visibility:visible; pointer-events:auto; touch-action:none; -webkit-user-select:none; user-select:none; transform:translate(-50%,-50%); transition:opacity .5s cubic-bezier(.37,0,.63,1),transform .5s cubic-bezier(.37,0,.63,1); }
+    #swipe::before { content:""; position:absolute; z-index:-1; left:50%; top:50%; width:170vw; height:230px; transform:translate(-50%,-50%); pointer-events:none; background:radial-gradient(closest-side,rgba(14,10,7,.4),rgba(14,10,7,.36) 35%,rgba(14,10,7,.19) 65%,rgba(14,10,7,.05) 86%,transparent); }
+
+    /* Tooltips */
+    .btn::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 10px); left:50%; transform:translateX(-50%); padding:6px 10px; border-radius:8px; font:500 13px/1.2 "PingFang TC", "Noto Sans TC", "Helvetica Neue", sans-serif; white-space:nowrap;
+      color:var(--ink); background:rgba(27,21,16,.92); opacity:0; pointer-events:none; transition:opacity .15s; }
+    #sound::after { left:0; transform:none; }
+    .btn:focus-visible::after { opacity:1; }
+    @media (hover:hover) { .btn:not(:disabled):hover { background:rgba(236,228,214,.13); } .btn:not(:disabled):not(.hush):hover::after { opacity:1; } }
+
+    @media (min-width:560px) and (min-height:481px) {
+      #bar, #more, #more[inert] { display:contents; }
+      #prev, #next { order:1; }
+      body:not(:has(#look.in)) :is(#prev, #next):not(:focus-visible), #power:not(:focus-visible) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+    }
+    @media not all and (max-width:559px) and (max-aspect-ratio:11/10) {
+      :root { --bar:300px; --end:36px; }
+      :root:has(#look.in) { --bar:404px; }
+      .panel { margin-left:2px; }
+      #title, #label { display:flex; inset:auto 0 max(24px,env(safe-area-inset-bottom)); opacity:1; text-shadow:0 0 2px rgba(20,12,6,.75),0 1px 3px rgba(20,12,6,.7),0 2px 12px rgba(20,12,6,.6); }
+      :is(#title, #label)::before, :is(#title, #label)::after { content:""; flex:1 1 0; min-width:var(--bar); transition:min-width .5s cubic-bezier(.37,0,.63,1),flex-basis .5s cubic-bezier(.37,0,.63,1); }
+      :is(#title, #label)::after { min-width:var(--end); }
+    }
+    @media not all and (max-width:559px) and (max-aspect-ratio:11/10) {
+      @media (max-width:919px) { :is(#title, #label)::before { flex-basis:var(--bar); } :is(#title, #label)::after { flex-basis:var(--end); } }
+      @media (max-width:1099px) { body:has(#look.in) :is(#title, #label)::before { flex-basis:var(--bar); } body:has(#look.in) :is(#title, #label)::after { flex-basis:var(--end); } }
+    }
+    @media (max-width:760px) { :root { --bar:282px; } :root:has(#look.in) { --bar:378px; } .btn { width:46px; height:46px; } .panel, #bar, #more { gap:2px; } #title, #label { font-size:16px; line-height:54px; } }
+    @media (max-width:680px) { :root { --bar:244px; } :root:has(#look.in) { --bar:324px; } .btn { width:40px; height:40px; } .panel, #bar, #more { gap:0; } #title, #label { line-height:48px; } }
+    @media (max-height:480px) { :root, :root:has(#look.in) { --bar:404px; } }
+    @media (max-width:639px) { :root { --end:20px; } }
+
+    /* Phone portrait layout */
+    @media (max-width:559px) and (max-aspect-ratio:11/10) {
+      #title, #label { inset:calc(28px + env(safe-area-inset-top)) 0 auto; text-align:center; font-size:17px; line-height:24px; }
+      body:not(.lit):not(.dawn) #label { color:#20160e; text-shadow:none; }
+      footer { padding:0 16px max(20px,env(safe-area-inset-bottom)); }
+      .panel { width:100%; max-width:400px; margin:auto; padding:0; justify-content:space-between; pointer-events:none; }
+      .panel, .lit .panel { background:none; }
+      #bar { display:contents; }
+      #main, #more .btn { background:rgba(27,21,16,.46); transition:background .6s; pointer-events:auto; }
+      .lit #main, .lit #more .btn { background:rgba(236,228,214,.1); }
+      body:has(#look.in) :is(#main, #more .btn) { background:rgba(27,21,16,.72); }
+      #main { display:flex; padding:2px 5px; border-radius:24px; }
+      #more { gap:8px; }
+      .btn { width:44px; height:44px; border-radius:22px; }
+      #sound { width:48px; }
+      #more .btn { width:48px; height:48px; border-radius:50%; }
+      .btn svg { width:31px; height:31px; stroke-width:1.75px; }
+      #prev, #next { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+      .btn { touch-action:none; }
+      #more .btn:active, .lit #more .btn:active { background:rgba(236,228,214,.28); transition:none; }
+    }
+    @media (max-width:559px) and (max-aspect-ratio:11/10), (max-height:480px) and (hover:none) { #print { display:none; } }
+
+    body.under { position:relative; height:calc(var(--view) + 110px); overflow:visible; transition:background-color .3s; }
+    .under canvas { position:absolute; inset:0 0 auto; height:calc(var(--view) + 110px); }
+    .under footer { position:absolute; padding-bottom:calc(110px + max(20px,env(safe-area-inset-bottom))); }
+
+    #fail { display:none; position:fixed; inset:0; place-content:center; text-align:center; padding:24px; color:var(--ink); }
+    .failed #fail { display:grid; }
+    .failed footer { display:none; }
+  </style>
+</head>
+<body>
+  <h1>我們的求婚幻燈機 · 35mm 幻燈片相簿</h1>
+
+  <div id="load" aria-hidden="true">
+    <div class="tilt"><div class="ring" id="ring"></div></div>
+    <div class="count"><span id="nums"></span></div>
+  </div>
+
+  <canvas id="gl" role="img" aria-label="書桌上擺放著一台 35mm 幻燈片投影機、底片相機、膠捲與整理成盒的求婚紀實幻燈片，點擊或拖曳即可放映。"></canvas>
+
+  <p id="swipe" aria-hidden="true"></p>
+
+  <footer>
+    <p id="title" class="out" aria-live="polite"></p>
+    <p id="label" class="out" aria-live="polite"></p>
+    <div class="panel">
+      <div id="main">
+        <button class="btn" id="sound" type="button" aria-label="音效" aria-pressed="true" data-tip="音效開啟">
+          <svg class="on" viewBox="0.75 0.61 22.78 22.78" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"></path></svg>
+          <svg class="off" viewBox="0.75 0.61 22.78 22.78" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9.5l5 5M20.5 9.5l-5 5"></path></svg>
+        </button>
+        <div id="bar">
+          <button class="btn" id="prev" type="button" aria-label="上一張" data-tip="上一張" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5"></path></svg>
+          </button>
+          <button class="btn" id="next" type="button" aria-label="下一張" data-tip="下一張" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5L15 12l-5.5 5.5"></path></svg>
+          </button>
+        </div>
+        <button class="btn" id="insert" type="button" aria-label="全部載入" data-tip="全部載入">
+          <svg viewBox="-2.00 -2.00 28.00 28.00" aria-hidden="true"><path d="M6.6 4h10.8A2.6 2.6 0 0 1 20 6.6v10.8a2.6 2.6 0 0 1-2.6 2.6H6.6A2.6 2.6 0 0 1 4 17.4V6.6A2.6 2.6 0 0 1 6.6 4zM8.3 8.2h7.4M8.3 12.2l3.7 3.5 3.7-3.5"></path></svg>
+        </button>
+        <button class="btn" id="eject" type="button" aria-label="全部退出" data-tip="全部退出" disabled>
+          <svg viewBox="-2.00 -2.00 28.00 28.00" aria-hidden="true"><path d="M6.6 4h10.8A2.6 2.6 0 0 1 20 6.6v10.8a2.6 2.6 0 0 1-2.6 2.6H6.6A2.6 2.6 0 0 1 4 17.4V6.6A2.6 2.6 0 0 1 6.6 4zM8.3 15.8h7.4M8.3 11.8L12 8.3l3.7 3.5"></path></svg>
+        </button>
+        <button class="btn" id="print" type="button" aria-label="印出這張照片" data-tip="印出這張照片" hidden>
+          <svg viewBox="-1 -1 26 26" aria-hidden="true"><path d="M7 8V4.5h10V8M6.5 16H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1.5M7 13h10v6.5H7z"></path></svg>
+        </button>
+      </div>
+      <div id="more" inert>
+        <button class="btn" id="look" type="button" aria-label="近看畫面" data-tip="近看畫面" disabled>
+          <svg class="out" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M14.5 5.5h4v4M18.5 5.5l-5 5M9.5 18.5h-4v-4M5.5 18.5l5-5"></path></svg>
+          <svg class="back" viewBox="-1 -1 26 26" aria-hidden="true"><path d="M18.5 9.5h-4v-4M14.5 9.5l5-5M5.5 14.5h4v4M9.5 14.5l-5 5"></path></svg>
+        </button>
+        <button class="btn" id="power" type="button" aria-label="開啟燈泡" aria-pressed="false" data-tip="開啟燈泡">
+          <svg viewBox="-1 -1 26 26" aria-hidden="true"><path d="M8.5 6.8a6.8 6.8 0 1 0 7 0M12 4.2v7.2"></path></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="fail" role="alert">
+    <p>瀏覽器無法啟動 WebGL 3D 渲染，請確認硬體加速已開啟後重新整理。</p>
+  </div>
+
+  <script>
+    (() => {
+      // Build 3D slide loading ring (12 slides) and 0%..100% numeric counter sheet
+      const ring = document.getElementById("ring");
+      const slideSvg = '<svg viewBox="0 0 28 28"><rect x="1" y="1" width="26" height="26" rx="2.2"/><rect class="film" x="5.5" y="6" width="17" height="12" rx=".8"/></svg><b class="top"></b><b class="side"></b><b class="side near"></b>';
+      for (let i = 0; i < 12; i++) {
+        const el = document.createElement("i");
+        el.style.setProperty("--a", `${i * 30}deg`);
+        el.innerHTML = slideSvg;
+        ring.appendChild(el);
+      }
+      const nums = document.getElementById("nums");
+      let html = "";
+      for (let n = 0; n <= 100; n++) html += `<u>${n}%</u>`;
+      nums.innerHTML = html;
+
+      let pct = 0, target = 0, raf = 0, startVal = 0, startTime = 0, dur = 0;
+      const paintPct = v => {
+        const n = Math.max(0, Math.min(100, Math.round(v)));
+        nums.style.transform = `translate3d(${-(n % 10) * 60}px, ${-Math.floor(n / 10) * 20}px, 0)`;
+      };
+      const tick = now => {
+        const t = dur > 0 ? Math.min(1, (now - startTime) / dur) : 1;
+        const ease = 1 - Math.pow(1 - t, 3);
+        pct = startVal + (target - startVal) * ease;
+        paintPct(pct);
+        if (t < 1) raf = requestAnimationFrame(tick);
+        else raf = 0;
+      };
+      window.progress = (to, sec = .4) => {
+        const next = Math.max(target, Math.min(100, Math.round(to * 100)));
+        startVal = pct;
+        target = next;
+        startTime = performance.now();
+        dur = sec * 1000;
+        if (!raf) raf = requestAnimationFrame(tick);
+        return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      };
+      window.progress(.18, 1.2);
+
+      // Load Traditional Chinese handwritten font before painting slide mounts & box labels
+      window.handwriting = document.fonts
+        ? Promise.allSettled([
+            document.fonts.load('700 48px "LXGW WenKai TC"'),
+            document.fonts.load('400 20px "LXGW WenKai TC"'),
+            document.fonts.load('700 48px Caveat'),
+          ])
+        : Promise.resolve();
+    })();
+  </script>
+  <script type="module" src="./scene.js"></script>
+</body>
+</html>
